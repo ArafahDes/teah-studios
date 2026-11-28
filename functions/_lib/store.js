@@ -1,4 +1,4 @@
-import { STORE_KEY, emptyStore } from '../../shared/bespokeSlots.js';
+import { STORE_KEY, normalizeStore } from '../../shared/bespokeSlots.js';
 
 export function requireKv(env) {
   if (!env?.BESPOKE_SLOTS) {
@@ -14,8 +14,7 @@ export function requireKv(env) {
 export async function readStore(env) {
   const kv = requireKv(env);
   const raw = await kv.get(STORE_KEY, 'json');
-  if (!raw || typeof raw !== 'object' || !raw.months) return emptyStore();
-  return raw;
+  return normalizeStore(raw);
 }
 
 export async function writeStore(env, store) {
@@ -39,7 +38,7 @@ export function corsHeaders(request) {
   return {
     'access-control-allow-origin': origin,
     'access-control-allow-methods': 'GET, POST, OPTIONS',
-    'access-control-allow-headers': 'content-type',
+    'access-control-allow-headers': 'content-type, x-admin-password',
     'access-control-max-age': '86400',
     vary: 'Origin',
   };

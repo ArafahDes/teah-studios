@@ -197,6 +197,32 @@ export default function App() {
   }, []);
 
   useEffect(() => {
+    try {
+      if (!sessionStorage.getItem('teah-visit-tracked')) {
+        sessionStorage.setItem('teah-visit-tracked', '1');
+        fetch('/api/track', {
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({ event: 'visit' }),
+        }).catch(() => {});
+      }
+    } catch {
+      /* ignore */
+    }
+    const onClick = (event) => {
+      const link = event.target.closest?.('a[href*="wa.me"]');
+      if (!link) return;
+      fetch('/api/track', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ event: 'whatsapp' }),
+      }).catch(() => {});
+    };
+    document.addEventListener('click', onClick);
+    return () => document.removeEventListener('click', onClick);
+  }, []);
+
+  useEffect(() => {
     let alive = true;
     fetchBespokeSlots()
       .then((data) => {
@@ -311,12 +337,16 @@ export default function App() {
 
   return (
     <div style={{ fontFamily: "'Jost', sans-serif", color: '#141414', background: '#FBF9F8', overflowX: 'hidden' }}>
+      <div className="site-top">
+      <a className="popup-bar" href="#popup">
+        <strong>The Pop-Up</strong>
+        <span>Sat, 19 December 2026</span>
+        <span>12 PM – 7 PM</span>
+        <span>5 Raymond Njoku, Ikoyi, Lagos</span>
+      </a>
       {/* Header */}
       <header
         style={{
-          position: 'sticky',
-          top: 0,
-          zIndex: 40,
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'space-between',
@@ -396,6 +426,103 @@ export default function App() {
           Order on WhatsApp
         </a>
       </header>
+      </div>
+
+      <section id="popup" className="popup-banner" aria-label="The Pop-Up">
+        <div className="popup-copy">
+          <p className="popup-kicker">TEÁH Studios presents</p>
+          <h2 className="popup-title">
+            The Pop-Up
+            <svg className="popup-flower" viewBox="0 0 40 40" aria-hidden="true">
+              <circle cx="20" cy="8" r="6" />
+              <circle cx="32" cy="16" r="6" />
+              <circle cx="28" cy="30" r="6" />
+              <circle cx="12" cy="30" r="6" />
+              <circle cx="8" cy="16" r="6" />
+              <circle cx="20" cy="20" r="5" />
+            </svg>
+          </h2>
+          <p className="popup-desc">
+            A day of bestseller restocks, a limited drop, new colour waves and one-of-a-kind crochet pieces. Plus customised TEÁH snacks, free polaroids with your purchase, and freebies.
+          </p>
+          <ul className="popup-facts">
+            <li>
+              <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="2" fill="none" stroke="currentColor" strokeWidth="1.6"/><path d="M8 3.5v3M16 3.5v3M4 10h16" fill="none" stroke="currentColor" strokeWidth="1.6"/></svg>
+              Sat, 19 December 2026
+            </li>
+            <li>
+              <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" strokeWidth="1.6"/><path d="M12 8v4.5l3 2" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round"/></svg>
+              12 PM – 7 PM
+            </li>
+            <li>
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s6-5.2 6-10a6 6 0 1 0-12 0c0 4.8 6 10 6 10z" fill="none" stroke="currentColor" strokeWidth="1.6"/><circle cx="12" cy="11" r="2" fill="none" stroke="currentColor" strokeWidth="1.6"/></svg>
+              5 Raymond Njoku, Ikoyi, Lagos
+            </li>
+          </ul>
+          <div className="popup-actions">
+            <a
+              className="popup-btn solid"
+              href="https://www.google.com/maps/search/?api=1&query=5%20Raymond%20Njoku%2C%20Ikoyi%2C%20Lagos"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              Get directions <span aria-hidden="true">→</span>
+            </a>
+            <a
+              className="popup-btn ghost"
+              href="https://www.instagram.com/lagospopup/"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              Follow @LAGOSPOPUP
+            </a>
+          </div>
+        </div>
+        <div className="popup-visual">
+          <div className="popup-seal" aria-hidden="true">
+            <svg viewBox="0 0 120 120">
+              <defs>
+                <path id="popup-seal-path" d="M60 60m-46 0a46 46 0 1 1 92 0a46 46 0 1 1-92 0" />
+              </defs>
+              <circle cx="60" cy="60" r="58" fill="#F4D5DC" />
+              <text>
+                <textPath href="#popup-seal-path" xlinkHref="#popup-seal-path">SAVE THE DATE · SAT 19 DEC · IKOYI · </textPath>
+              </text>
+              <circle cx="60" cy="60" r="22" fill="#E7A8B6" />
+              <g transform="translate(48 48)" fill="#F7F0E8">
+                <circle cx="12" cy="3.2" r="3.1" />
+                <circle cx="20.2" cy="9" r="3.1" />
+                <circle cx="17" cy="18.2" r="3.1" />
+                <circle cx="7" cy="18.2" r="3.1" />
+                <circle cx="3.8" cy="9" r="3.1" />
+                <circle cx="12" cy="11.5" r="2.6" />
+              </g>
+            </svg>
+          </div>
+          <div className="popup-photo">
+            <img src="/images/popup-studio.jpg" alt="Burgundy leather and gold bag hardware on the studio table" />
+          </div>
+          <svg className="popup-flower popup-flower-float" viewBox="0 0 40 40" aria-hidden="true">
+            <circle cx="20" cy="8" r="6" />
+            <circle cx="32" cy="16" r="6" />
+            <circle cx="28" cy="30" r="6" />
+            <circle cx="12" cy="30" r="6" />
+            <circle cx="8" cy="16" r="6" />
+            <circle cx="20" cy="20" r="5" />
+          </svg>
+        </div>
+        <div className="popup-ticker" aria-hidden="true">
+          <div className="popup-ticker-track">
+            {[0, 1].map((copy) => (
+              <p key={copy}>
+                {['Bestsellers restock', 'Limited drop', 'New colour waves', 'Unique crochet pieces', 'Customised TEÁH snacks', 'Free polaroids', 'Freebies'].map((item) => (
+                  <span key={`${copy}-${item}`}>{item} <i>✿</i></span>
+                ))}
+              </p>
+            ))}
+          </div>
+        </div>
+      </section>
 
       {/* Hero */}
       <section
