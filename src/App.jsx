@@ -8,12 +8,38 @@ const FEATURED_PRICES = { S: 'NGN 18,000', M: 'NGN 25,000', L: 'NGN 33,000' };
 const NEW_IN_PRICES = { S: 'NGN 20,000', M: 'NGN 28,500', L: 'NGN 35,000' };
 const SIZE_LIST = ['S', 'M', 'L'];
 
+const TSUNO_PRINTS = [
+  { id: 'nbl', name: 'NBL', src: '' },
+  { id: 'fine-shyt', name: 'Fine Shyt', src: '/images/tsuno-prints/fine-shyt.webp' },
+  { id: 'akatsuki', name: 'Akatsuki', src: '/images/tsuno-prints/akatsuki.webp' },
+  { id: 'high-as-fuck', name: 'High as Fuck', src: '/images/tsuno-prints/high-as-fuck.webp' },
+  { id: 'stay-weird', name: 'Stay Weird', src: '/images/tsuno-prints/stay-weird.webp' },
+  { id: 'all-good-days', name: 'All Good Days', src: '/images/tsuno-prints/all-good-days.webp' },
+  { id: 'chill', name: 'Chill', src: '/images/tsuno-prints/chill.webp' },
+  { id: 'idk-idc', name: 'IDK IDC IDGAF', src: '/images/tsuno-prints/idk-idc.webp' },
+  { id: 'otaku-club', name: 'Otaku Club', src: '/images/tsuno-prints/otaku-club.webp' },
+  { id: 'baka', name: 'Baka', src: '/images/tsuno-prints/baka.webp' },
+];
+
 const PALETTE = [
   { name: 'Wine', hex: '#6E1B2F', slot: 'f-wine' },
   { name: 'Black', hex: '#141414', slot: 'f-black' },
   { name: 'Bone', hex: '#EFE7DF', slot: 'f-bone' },
   { name: 'Cognac', hex: '#8A5A34', slot: 'f-cognac' },
 ];
+
+const EAST_WEST_PALETTE = [
+  { name: 'Plum Dusk', hex: '#6B2C3A', image: 'p4-plum-dusk' },
+  { name: 'Midnight Noir', hex: '#1A1A1A', image: 'p4-midnight-noir' },
+  { name: 'Wild Muse', hex: '#C4A06A', image: 'p4-wild-muse' },
+  { name: 'Dusk Rose', hex: '#E4B4B0', image: 'p4-dusk-rose' },
+];
+
+function paletteImageKey(productSlot, color) {
+  if (color.image) return color.image;
+  if (productSlot === 'f' || !productSlot) return color.slot;
+  return `${productSlot}-${color.name.toLowerCase()}`;
+}
 
 const PRODUCTS = [
   {
@@ -26,9 +52,11 @@ const PRODUCTS = [
     slot: 'p4',
     name: 'TEÁH East West Shoulder Bag',
     desc: 'A low, wide shoulder shape that sits close and keeps the look sharp.',
-    price: 'NGN 35,000',
+    price: 'NGN 38,500',
     hasSizes: false,
-    soldOut: true,
+    backInStock: true,
+    palette: EAST_WEST_PALETTE,
+    contain: true,
   },
   {
     slot: 'p5',
@@ -63,10 +91,11 @@ function waLink(msg) {
   return `https://wa.me/${n}?text=${encodeURIComponent(msg)}`;
 }
 
-function CoverImage({ src, alt, alignRight = false }) {
+function CoverImage({ src, alt, alignRight = false, contain = false, className }) {
+  const imageClass = [contain ? 'img-contain' : alignRight ? 'img-right' : '', className].filter(Boolean).join(' ') || undefined;
   return (
     <div className="cover-wrap" style={{ position: 'absolute', inset: 0 }}>
-      <img src={src} alt={alt} className={alignRight ? 'img-right' : undefined} />
+      <img src={src} alt={alt} className={imageClass} />
     </div>
   );
 }
@@ -102,7 +131,7 @@ function SizeButtons({ sizeKey, sizes, onPick }) {
   );
 }
 
-function ColorThumbs({ palette, activeIdx, productSlot, onPick, large, alignRight = false }) {
+function ColorThumbs({ palette, activeIdx, productSlot, onPick, large, alignRight = false, contain = false }) {
   const w = alignRight
     ? 'clamp(72px, 12vw, 96px)'
     : large
@@ -113,7 +142,7 @@ function ColorThumbs({ palette, activeIdx, productSlot, onPick, large, alignRigh
   return (
     <>
       {palette.map((c, i) => {
-        const key = productSlot ? `${productSlot}-${c.name.toLowerCase()}` : c.slot;
+        const key = paletteImageKey(productSlot, c);
         const active = i === activeIdx;
         return (
           <div
@@ -131,7 +160,7 @@ function ColorThumbs({ palette, activeIdx, productSlot, onPick, large, alignRigh
               outline: `1px solid ${active ? '#6E1B2F' : 'transparent'}`,
             }}
           >
-            <img src={img(key)} alt={c.name} className={alignRight ? 'img-right' : undefined} />
+            <img src={img(key)} alt={c.name} className={contain ? 'img-contain' : alignRight ? 'img-right' : undefined} />
           </div>
         );
       })}
@@ -139,20 +168,18 @@ function ColorThumbs({ palette, activeIdx, productSlot, onPick, large, alignRigh
   );
 }
 
-function ProductCarousel({ palette, activeIdx, productSlot, placeholderPrefix, alignRight = false }) {
-  const slideKey = (c) =>
-    productSlot === 'f' || !productSlot ? c.slot : `${productSlot}-${c.name.toLowerCase()}`;
-
+function ProductCarousel({ palette, activeIdx, productSlot, placeholderPrefix, alignRight = false, contain = false }) {
   return (
     <div className="carousel-track" style={{ transform: `translateX(${-activeIdx * 100}%)` }}>
       {palette.map((c) => {
-        const key = slideKey(c);
+        const key = paletteImageKey(productSlot, c);
         return (
           <div key={key} className="carousel-slide">
             <CoverImage
               src={img(key)}
               alt={`${placeholderPrefix} - ${c.name}`}
               alignRight={alignRight}
+              contain={contain}
             />
           </div>
         );
@@ -177,6 +204,9 @@ export default function App() {
   const [bespokeBusy, setBespokeBusy] = useState(false);
   const [bespokeError, setBespokeError] = useState('');
   const [alreadyClaimed, setAlreadyClaimed] = useState(false);
+  const [tsunoPrint, setTsunoPrint] = useState('nbl');
+  const [tsunoColor, setTsunoColor] = useState('');
+  const [tsunoNote, setTsunoNote] = useState('');
 
   const idxFor = useCallback((key) => picks[key] ?? index, [picks, index]);
   const pick = useCallback(
@@ -197,29 +227,40 @@ export default function App() {
   }, []);
 
   useEffect(() => {
+    const postNote = (event) =>
+      fetch('/api/visit', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ event }),
+        keepalive: true,
+      });
+
+    const day = new Intl.DateTimeFormat('en-CA', {
+      timeZone: 'Africa/Lagos',
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit',
+    }).format(new Date());
+    const visitKey = `teah-visit-${day}`;
     try {
-      if (!sessionStorage.getItem('teah-visit-tracked')) {
-        sessionStorage.setItem('teah-visit-tracked', '1');
-        fetch('/api/track', {
-          method: 'POST',
-          headers: { 'content-type': 'application/json' },
-          body: JSON.stringify({ event: 'visit' }),
-        }).catch(() => {});
+      if (localStorage.getItem(visitKey) !== '1') {
+        postNote('visit')
+          .then((res) => {
+            if (res.ok) localStorage.setItem(visitKey, '1');
+          })
+          .catch(() => {});
       }
     } catch {
-      /* ignore */
+      postNote('visit').catch(() => {});
     }
+
     const onClick = (event) => {
       const link = event.target.closest?.('a[href*="wa.me"]');
       if (!link) return;
-      fetch('/api/track', {
-        method: 'POST',
-        headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ event: 'whatsapp' }),
-      }).catch(() => {});
+      postNote('whatsapp').catch(() => {});
     };
-    document.addEventListener('click', onClick);
-    return () => document.removeEventListener('click', onClick);
+    document.addEventListener('click', onClick, true);
+    return () => document.removeEventListener('click', onClick, true);
   }, []);
 
   useEffect(() => {
@@ -265,15 +306,25 @@ export default function App() {
         `Hi TEÁH Studios! I would like to order the ${FEATURED_NAME} - Colour: ${activeColor.name} - Size: ${featuredSize} - Price: ${featuredPrice}. Please send me the payment details.`,
       ),
       waCart: waLink(cartMsg),
-      waTsuno: waLink(
-        'Hi TEÁH Studios! Please add me to the Tsuno Bags waitlist and let me know about the pop up.',
-      ),
       waSale: waLink(
         'Hi TEÁH Studios! I would like to claim a Bespoke Season slot. Please send me the payment details.',
       ),
     }),
     [activeColor.name, cartMsg, featuredSize, featuredPrice],
   );
+
+  const selectedTsunoPrint = TSUNO_PRINTS.find((print) => print.id === tsunoPrint) ?? TSUNO_PRINTS[0];
+
+  const orderTsuno = () => {
+    const lines = [
+      'Hi TEÁH Studios! I would like to order the Tsuno Bag.',
+      `Print: ${selectedTsunoPrint.name}`,
+    ];
+    if (tsunoColor.trim()) lines.push(`Preferred colour: ${tsunoColor.trim()}`);
+    if (tsunoNote.trim()) lines.push(`Write-up: ${tsunoNote.trim()}`);
+    lines.push('Please send me the payment details.');
+    window.open(waLink(lines.join('\n')), '_blank', 'noopener,noreferrer');
+  };
 
   const claimSlot = useCallback(async () => {
     if (bespokeBusy || bespoke.full) return;
@@ -309,8 +360,9 @@ export default function App() {
     ]);
 
   const addProduct = (p) => {
-    const pIdx = idxFor(p.slot);
-    const pColor = PALETTE[pIdx];
+    const palette = p.palette || PALETTE;
+    const pIdx = idxFor(p.slot) % palette.length;
+    const pColor = palette[pIdx];
     setCart((s) => [
       ...s,
       {
@@ -429,80 +481,28 @@ export default function App() {
       </div>
 
       <section id="popup" className="popup-banner" aria-label="The Pop-Up">
-        <div className="popup-copy">
-          <p className="popup-kicker">TEÁH Studios presents</p>
-          <h2 className="popup-title">
-            The Pop-Up
-            <svg className="popup-flower" viewBox="0 0 40 40" aria-hidden="true">
-              <circle cx="20" cy="8" r="6" />
-              <circle cx="32" cy="16" r="6" />
-              <circle cx="28" cy="30" r="6" />
-              <circle cx="12" cy="30" r="6" />
-              <circle cx="8" cy="16" r="6" />
-              <circle cx="20" cy="20" r="5" />
-            </svg>
-          </h2>
-          <p className="popup-desc">
-            A day of bestseller restocks, a limited drop, new colour waves and one-of-a-kind crochet pieces. Plus customised TEÁH snacks, free polaroids with your purchase, and freebies.
-          </p>
-          <ul className="popup-facts">
-            <li>
-              <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="2" fill="none" stroke="currentColor" strokeWidth="1.6"/><path d="M8 3.5v3M16 3.5v3M4 10h16" fill="none" stroke="currentColor" strokeWidth="1.6"/></svg>
-              Sat, 19 December 2026
-            </li>
-            <li>
-              <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" strokeWidth="1.6"/><path d="M12 8v4.5l3 2" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round"/></svg>
-              12 PM – 7 PM
-            </li>
-            <li>
-              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s6-5.2 6-10a6 6 0 1 0-12 0c0 4.8 6 10 6 10z" fill="none" stroke="currentColor" strokeWidth="1.6"/><circle cx="12" cy="11" r="2" fill="none" stroke="currentColor" strokeWidth="1.6"/></svg>
-              5 Raymond Njoku, Ikoyi, Lagos
-            </li>
-          </ul>
-          <div className="popup-actions">
-            <a
-              className="popup-btn solid"
-              href="https://www.google.com/maps/search/?api=1&query=5%20Raymond%20Njoku%2C%20Ikoyi%2C%20Lagos"
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              Get directions <span aria-hidden="true">→</span>
-            </a>
-            <a
-              className="popup-btn ghost"
-              href="https://www.instagram.com/lagospopup/"
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              Follow @LAGOSPOPUP
-            </a>
-          </div>
-        </div>
-        <div className="popup-visual">
+        <div className="popup-frame">
           <div className="popup-seal" aria-hidden="true">
             <svg viewBox="0 0 120 120">
               <defs>
                 <path id="popup-seal-path" d="M60 60m-46 0a46 46 0 1 1 92 0a46 46 0 1 1-92 0" />
               </defs>
-              <circle cx="60" cy="60" r="58" fill="#F4D5DC" />
+              <circle cx="60" cy="60" r="58" fill="#F6E4EA" />
               <text>
                 <textPath href="#popup-seal-path" xlinkHref="#popup-seal-path">SAVE THE DATE · SAT 19 DEC · IKOYI · </textPath>
               </text>
-              <circle cx="60" cy="60" r="22" fill="#E7A8B6" />
-              <g transform="translate(48 48)" fill="#F7F0E8">
+              <circle cx="60" cy="60" r="24" fill="#E7A8B6" />
+              <g transform="translate(48 48)" fill="#7B2E3C">
                 <circle cx="12" cy="3.2" r="3.1" />
                 <circle cx="20.2" cy="9" r="3.1" />
                 <circle cx="17" cy="18.2" r="3.1" />
                 <circle cx="7" cy="18.2" r="3.1" />
                 <circle cx="3.8" cy="9" r="3.1" />
-                <circle cx="12" cy="11.5" r="2.6" />
+                <circle cx="12" cy="11.5" r="2.6" fill="#F6E4EA" />
               </g>
             </svg>
           </div>
-          <div className="popup-photo">
-            <img src="/images/popup-studio.jpg" alt="Burgundy leather and gold bag hardware on the studio table" />
-          </div>
-          <svg className="popup-flower popup-flower-float" viewBox="0 0 40 40" aria-hidden="true">
+          <svg className="popup-flower popup-flower-corner" viewBox="0 0 40 40" aria-hidden="true">
             <circle cx="20" cy="8" r="6" />
             <circle cx="32" cy="16" r="6" />
             <circle cx="28" cy="30" r="6" />
@@ -510,6 +510,55 @@ export default function App() {
             <circle cx="8" cy="16" r="6" />
             <circle cx="20" cy="20" r="5" />
           </svg>
+          <div className="popup-copy">
+            <p className="popup-kicker">TEÁH Studios presents</p>
+            <h2 className="popup-title">
+              The Pop-Up
+              <svg className="popup-flower" viewBox="0 0 40 40" aria-hidden="true">
+                <circle cx="20" cy="8" r="6" />
+                <circle cx="32" cy="16" r="6" />
+                <circle cx="28" cy="30" r="6" />
+                <circle cx="12" cy="30" r="6" />
+                <circle cx="8" cy="16" r="6" />
+                <circle cx="20" cy="20" r="5" />
+              </svg>
+            </h2>
+            <p className="popup-desc">
+              A day of bestseller restocks, a limited drop, new colour waves and one-of-a-kind crochet pieces. Plus customised TEÁH snacks, free polaroids with your purchase, and freebies.
+            </p>
+            <ul className="popup-facts">
+              <li>
+                <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="2" fill="none" stroke="currentColor" strokeWidth="1.6"/><path d="M8 3.5v3M16 3.5v3M4 10h16" fill="none" stroke="currentColor" strokeWidth="1.6"/></svg>
+                Sat, 19 December 2026
+              </li>
+              <li>
+                <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" strokeWidth="1.6"/><path d="M12 8v4.5l3 2" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round"/></svg>
+                12 PM – 7 PM
+              </li>
+              <li>
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s6-5.2 6-10a6 6 0 1 0-12 0c0 4.8 6 10 6 10z" fill="none" stroke="currentColor" strokeWidth="1.6"/><circle cx="12" cy="11" r="2" fill="none" stroke="currentColor" strokeWidth="1.6"/></svg>
+                5 Raymond Njoku, Ikoyi, Lagos
+              </li>
+            </ul>
+            <div className="popup-actions">
+              <a
+                className="popup-btn solid"
+                href="https://www.google.com/maps/search/?api=1&query=5%20Raymond%20Njoku%2C%20Ikoyi%2C%20Lagos"
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                Get directions <span aria-hidden="true">→</span>
+              </a>
+              <a
+                className="popup-btn ghost"
+                href="https://www.instagram.com/lagospopup/"
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                Follow @LAGOSPOPUP
+              </a>
+            </div>
+          </div>
         </div>
         <div className="popup-ticker" aria-hidden="true">
           <div className="popup-ticker-track">
@@ -525,27 +574,11 @@ export default function App() {
       </section>
 
       {/* Hero */}
-      <section
-        id="top"
-        style={{
-          position: 'relative',
-          display: 'grid',
-          gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 420px), 1fr))',
-          minHeight: 560,
-          background: '#141414',
-        }}
-      >
-        <div
-          style={{
-            minWidth: 0,
-            padding: 'clamp(56px, 8vw, 96px) clamp(22px, 5vw, 72px)',
-            display: 'flex',
-            flexDirection: 'column',
-            justifyContent: 'center',
-            gap: 'clamp(18px, 2.4vw, 26px)',
-            color: '#fff',
-          }}
-        >
+      <section id="top" className="hero-banner">
+        <div className="hero-banner-media">
+          <CoverImage src={img('hero')} alt="Model with a burgundy TEÁH hobo bag" className="img-hero" />
+        </div>
+        <div className="hero-banner-copy">
           <span style={{ fontSize: 12, letterSpacing: '0.34em', textTransform: 'uppercase', color: '#C9909F' }}>
             Custom made in Lagos
           </span>
@@ -563,10 +596,10 @@ export default function App() {
             <br />
             around <em style={{ color: '#C9909F', fontStyle: 'italic' }}>you</em>
           </h1>
-          <p style={{ maxWidth: 430, margin: 0, fontSize: 17, lineHeight: 1.7, color: 'rgba(255,255,255,0.72)', fontWeight: 300 }}>
+          <p style={{ maxWidth: 430, margin: 0, fontSize: 17, lineHeight: 1.7, color: 'rgba(255,255,255,0.78)', fontWeight: 300 }}>
             Hobo silhouettes cut, stitched and finished to order. Choose your leather, your lining, your lace. We build it for you and send the payment details straight to your WhatsApp.
           </p>
-          <div style={{ display: 'flex', gap: 14, flexWrap: 'wrap', marginTop: 10 }}>
+          <div className="hero-banner-actions">
             <a
               href="#bags"
               className="btn-primary-wine"
@@ -598,17 +631,6 @@ export default function App() {
               Start a custom order
             </a>
           </div>
-        </div>
-        <div
-          style={{
-            position: 'relative',
-            minWidth: 0,
-            minHeight: 0,
-            height: 'clamp(320px, 52vw, 640px)',
-            background: '#6E1B2F',
-          }}
-        >
-          <CoverImage src={img('hero')} alt="Hero: signature hobo bag on model" />
         </div>
       </section>
 
@@ -982,8 +1004,9 @@ export default function App() {
             </div>
             <div style={{ display: 'flex', flexDirection: 'column', gap: 34 }}>
               {PRODUCTS.map((p) => {
-                const pIdx = idxFor(p.slot);
-                const pColor = PALETTE[pIdx];
+                const palette = p.palette || PALETTE;
+                const pIdx = idxFor(p.slot) % palette.length;
+                const pColor = palette[pIdx];
                 const waProduct = waLink(
                   `Hi TEÁH Studios! I would like to order the ${p.name} - Colour: ${pColor.name}${p.hasSizes ? ` - Size: ${sizeOf(p.slot)}` : ''}${p.price ? ` - Price: ${p.price}` : ''}. Please send me the payment details.`,
                 );
@@ -1009,20 +1032,20 @@ export default function App() {
                       }}
                     >
                       <ProductCarousel
-                        palette={PALETTE}
+                        palette={palette}
                         activeIdx={pIdx}
                         productSlot={p.slot}
                         placeholderPrefix={p.name}
-                        alignRight={p.slot === 'p4'}
+                        contain={Boolean(p.contain)}
                       />
-                      {p.soldOut && (
+                      {(p.soldOut || p.backInStock) && (
                         <span
                           style={{
                             position: 'absolute',
                             top: 26,
                             left: 26,
                             zIndex: 2,
-                            background: '#141414',
+                            background: p.backInStock ? '#6E1B2F' : '#141414',
                             color: '#fff',
                             padding: '9px 15px',
                             fontSize: 10.5,
@@ -1031,7 +1054,7 @@ export default function App() {
                             pointerEvents: 'none',
                           }}
                         >
-                          Sold out
+                          {p.backInStock ? 'Back in stock' : 'Sold out'}
                         </span>
                       )}
                     </div>
@@ -1056,17 +1079,17 @@ export default function App() {
                       >
                         {p.name}
                       </h4>
-                      {p.soldOut && (
+                      {(p.soldOut || p.backInStock) && (
                         <span
                           style={{
                             fontSize: 12,
                             letterSpacing: '0.18em',
                             textTransform: 'uppercase',
                             fontWeight: 600,
-                            color: '#141414',
+                            color: p.backInStock ? '#6E1B2F' : '#141414',
                           }}
                         >
-                          Sold out
+                          {p.backInStock ? 'Back in stock' : 'Sold out'}
                         </span>
                       )}
                       {p.price && (
@@ -1087,14 +1110,19 @@ export default function App() {
                       <p style={{ margin: 0, fontSize: 14.5, lineHeight: 1.7, color: 'rgba(20,20,20,0.62)', fontWeight: 300 }}>
                         {p.desc}
                       </p>
+                      {p.palette && (
+                        <p style={{ margin: 0, fontSize: 12, letterSpacing: '0.16em', textTransform: 'uppercase', color: 'rgba(20,20,20,0.55)' }}>
+                          Colour: {pColor.name}
+                        </p>
+                      )}
                       <div style={{ display: 'flex', flexDirection: 'column', gap: 12, marginTop: 6 }}>
                         <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
                           <ColorThumbs
-                            palette={PALETTE}
+                            palette={palette}
                             activeIdx={pIdx}
                             productSlot={p.slot}
                             onPick={(i) => pick(p.slot, i)}
-                            alignRight={p.slot === 'p4'}
+                            contain={Boolean(p.contain)}
                           />
                         </div>
                       </div>
@@ -1383,74 +1411,80 @@ export default function App() {
             position: 'relative',
             minWidth: 0,
             minHeight: 0,
-            height: 'clamp(280px, 40vw, 420px)',
-            background: 'rgba(0,0,0,0.2)',
+            width: 'min(100%, 440px)',
+            marginInline: 'auto',
+            aspectRatio: '9 / 16',
+            background: '#8B8684',
           }}
         >
-          <CoverImage src={img('offer')} alt="Flat lay: bag, leather swatches, lace" />
+          <CoverImage src={img('offer')} alt="Leather colour and print swatches" />
         </div>
       </section>
 
       {/* Tsuno */}
-      <section
-        style={{
-          background: '#FBF9F8',
-          padding: 'clamp(52px, 7vw, 72px) clamp(22px, 5vw, 72px)',
-          display: 'grid',
-          gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 340px), 1fr))',
-          gap: 'clamp(30px, 4.4vw, 56px)',
-          alignItems: 'center',
-          borderTop: '1px solid rgba(20,20,20,0.08)',
-        }}
-      >
-        <div style={{ minWidth: 0, display: 'flex', flexDirection: 'column', gap: 16 }}>
-          <span style={{ fontSize: 11.5, letterSpacing: '0.3em', textTransform: 'uppercase', color: '#6E1B2F' }}>
-            Coming soon
-          </span>
-          <h3
-            style={{
-              fontFamily: "'Cormorant Garamond', serif",
-              fontSize: 'clamp(32px, 5.4vw, 46px)',
-              fontWeight: 400,
-              margin: 0,
-              lineHeight: 1.08,
-            }}
-          >
-            Tsuno Bags
-          </h3>
-          <p style={{ margin: 0, maxWidth: 420, fontSize: 15.5, lineHeight: 1.75, color: 'rgba(20,20,20,0.66)', fontWeight: 300 }}>
-            A new shape joining the studio, launching at a pop up. Message us to be told first when it drops.
-          </p>
-          <a
-            href={links.waTsuno}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="btn-outline-dark"
-            style={{
-              alignSelf: 'flex-start',
-              marginTop: 8,
-              border: '1px solid rgba(20,20,20,0.25)',
-              color: '#141414',
-              padding: '15px 30px',
-              fontSize: 11.5,
-              letterSpacing: '0.18em',
-              textTransform: 'uppercase',
-            }}
-          >
-            Join the waitlist
-          </a>
+      <section className="tsuno-section">
+        <div className="tsuno-preview">
+          <img src={selectedTsunoPrint.id === 'nbl' ? img('tsuno') : '/images/tsuno-blank.webp'} alt="Black Tsuno bag" />
+          {selectedTsunoPrint.id !== 'nbl' && (
+            <img
+              className="tsuno-print-on-bag"
+              src={selectedTsunoPrint.overlay || selectedTsunoPrint.src}
+              alt={`${selectedTsunoPrint.name} print on the Tsuno bag`}
+            />
+          )}
+          <p className="tsuno-print-caption">Print: {selectedTsunoPrint.name}</p>
         </div>
-        <div
-          style={{
-            position: 'relative',
-            minWidth: 0,
-            minHeight: 0,
-            height: 'clamp(260px, 38vw, 380px)',
-            background: '#F2ECEA',
-            border: '1px solid rgba(20,20,20,0.09)',
-          }}
-        >
-          <CoverImage src={img('tsuno')} alt="Tsuno bag teaser" />
+        <div className="tsuno-details">
+          <span className="tsuno-kicker">Choose your print</span>
+          <h3>Tsuno Bags</h3>
+          <p className="tsuno-copy">
+            Tap a print to see it on the bag. Add your preferred colour or a write-up, then send the order on WhatsApp.
+          </p>
+          <div className="tsuno-prints" role="list">
+            {TSUNO_PRINTS.map((print) => {
+              const on = print.id === tsunoPrint;
+              return (
+                <button
+                  key={print.id}
+                  type="button"
+                  className={on ? 'tsuno-print is-on' : 'tsuno-print'}
+                  aria-pressed={on}
+                  aria-label={print.name}
+                  onClick={() => setTsunoPrint(print.id)}
+                >
+                  {print.src ? (
+                    <img src={print.src} alt="" />
+                  ) : (
+                    <span className="tsuno-print-nbl">NBL.</span>
+                  )}
+                  <span>{print.name}</span>
+                </button>
+              );
+            })}
+          </div>
+          <label className="tsuno-field">
+            Preferred colour
+            <input
+              type="text"
+              value={tsunoColor}
+              onChange={(event) => setTsunoColor(event.target.value)}
+              placeholder="Black, or any colour you want"
+              maxLength={80}
+            />
+          </label>
+          <label className="tsuno-field">
+            Write-up
+            <textarea
+              value={tsunoNote}
+              onChange={(event) => setTsunoNote(event.target.value)}
+              placeholder="Anything you want us to know before we make it"
+              rows={3}
+              maxLength={400}
+            />
+          </label>
+          <button type="button" className="tsuno-order" onClick={orderTsuno}>
+            Order on WhatsApp
+          </button>
         </div>
       </section>
 

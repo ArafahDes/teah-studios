@@ -20,7 +20,7 @@ const CATALOGUE = [
   { name: 'TEÁH Roxie', detail: 'New in · Roxie Red', state: 'Available' },
   { name: 'TEÁH Soleil', detail: 'New in · Soleil Mustard', state: 'Available' },
   { name: 'TEÁH Custom Hobo', detail: 'Made to order', state: 'Available' },
-  { name: 'TEÁH East West Shoulder Bag', detail: 'Shoulder bag', state: 'Sold out' },
+  { name: 'TEÁH East West Shoulder Bag', detail: 'Plum Dusk, Midnight Noir, Wild Muse, Dusk Rose', state: 'Back in stock' },
   { name: 'TEÁH Standard Tote', detail: 'Made to order', state: 'Available' },
 ];
 
@@ -185,6 +185,8 @@ export default function Admin() {
 
   const slots = overview?.slots || {};
   const week = overview?.week || [];
+  const weekVisits = week.reduce((sum, day) => sum + (day.visits || 0), 0);
+  const weekWhatsapp = week.reduce((sum, day) => sum + (day.whatsapp || 0), 0);
   const peak = Math.max(1, ...week.map((day) => Math.max(day.visits, day.whatsapp)));
 
   return (
@@ -219,10 +221,18 @@ export default function Admin() {
             </header>
 
             <section className="hq-cards">
-              <Metric label="Visitors" value={overview?.visits ?? 0} hint="Site visits today" />
+              <Metric
+                label="Visitors"
+                value={weekVisits}
+                hint={`${overview?.visits ?? 0} today · ${weekVisits} this week`}
+              />
               <Metric label="Sales" value={overview?.sales ?? 0} hint="No checkout recorded yet" />
               <Metric label="Revenue" value={naira(overview?.revenue)} hint="Nothing to add up yet" />
-              <Metric label="WhatsApp enquiries" value={overview?.whatsapp ?? 0} hint="WhatsApp taps today" />
+              <Metric
+                label="WhatsApp enquiries"
+                value={weekWhatsapp}
+                hint={`${overview?.whatsapp ?? 0} today · ${weekWhatsapp} this week`}
+              />
               <Metric
                 label="Inventory alerts"
                 value={alerts.length}
@@ -235,15 +245,16 @@ export default function Admin() {
               <article className="hq-panel">
                 <div className="hq-panel-head">
                   <h2>This week</h2>
-                  <p>Visits and WhatsApp taps, counted from today onward.</p>
+                  <p>The last 7 days. Empty days had no recorded visits.</p>
                 </div>
                 <div className="hq-bars">
                   {week.map((day) => (
                     <div key={day.day} className="hq-bar">
                       <div className="hq-bar-track">
-                        <span style={{ height: `${(day.visits / peak) * 100}%` }} />
-                        <span className="hq-bar-alt" style={{ height: `${(day.whatsapp / peak) * 100}%` }} />
+                        <span style={barStyle(day.visits, peak)} />
+                        <span className="hq-bar-alt" style={barStyle(day.whatsapp, peak)} />
                       </div>
+                      <small>{day.visits || '·'}</small>
                       <small>{day.label}</small>
                     </div>
                   ))}
@@ -367,6 +378,11 @@ function NavButton({ id, page, setPage, label, icon }) {
       {label}
     </button>
   );
+}
+
+function barStyle(value, peak) {
+  if (!value) return { height: 0, minHeight: 0 };
+  return { height: `${(value / peak) * 100}%`, minHeight: 14 };
 }
 
 function Metric({ label, value, hint, accent }) {

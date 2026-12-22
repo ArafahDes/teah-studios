@@ -75,6 +75,16 @@ app.post('/api/bespoke-slots/claim', (req, res) => {
   res.status(result.status).json(result.body);
 });
 
+app.post('/api/visit', (req, res) => {
+  const store = readStore();
+  const recorded = recordEvent(store, String(req.body?.event || ''));
+  if (!recorded) {
+    return res.status(400).json({ ok: false, error: 'bad_request' });
+  }
+  writeStore(store);
+  res.json({ ok: true, ...recorded });
+});
+
 app.post('/api/track', (req, res) => {
   const store = readStore();
   const recorded = recordEvent(store, String(req.body?.event || ''));
